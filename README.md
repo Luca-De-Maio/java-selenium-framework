@@ -1,50 +1,53 @@
-# Selenium Page Object Model with Java
+# Java Selenium Framework
 
-This project demonstrates the Selenium Page Object Model pattern using Java, Maven, and TestNG. It includes an example of how to handle web elements, perform actions, and assert conditions using the Page Object Model (POM) approach.
+UI test automation framework in **Java 11 + Selenium 4 + TestNG + Maven**, built around the Page Object Model and
+a driver factory. The sample test books a round-trip flight end to end on a live airline website, from login to
+accepting the terms on the review & pay step.
 
-## Project Structure
+## What the test does
 
-The project is organized into the following packages:
-- **base**: Contains base classes for the tests and pages.
-- **factory**: Contains classes for the factory pattern.
-- **listeners**: Contains TestNG listeners for reporting.
-- **pages**: Contains the page object classes representing web pages.
-- **tests**: Contains the test classes.
-- **utils**: Contains utility classes for common actions.
+`ReserveFlightTest.bookFlightTest`:
 
-# Getting Started
+1. Opens the home page, accepts cookies and logs in.
+2. Selects departure and destination airports, the first available outbound date and the last available return
+   date, and one adult passenger.
+3. Asserts that outbound and inbound flights are selected and that the chosen fare is `PLUS`.
+4. Fills passenger information, selects seats, adds a small bag and continues through extras and transport.
+5. Fills the phone number and the payment form with data deserialized from `paymentDetails.json`, accepts the
+   terms and asserts the pay step completes.
 
-## Prerequisites
+## Design
 
-- Java 11 or higher
-- Maven 3.6 or higher
-- ChromeDriver or other WebDriver binaries
+| Package | Responsibility |
+|---|---|
+| `base` | `BasePage` (page loading relative to the base URL, overlay waits) and `BaseTest` (driver lifecycle per test method, screenshot on failure, cookie injection). |
+| `factory` | Abstract factory (`DriverManagerFactoryAbstract`) returning a Chrome or Firefox driver manager; drivers are resolved by WebDriverManager. Drivers are held in `ThreadLocal` so tests can run in parallel. |
+| `pages`, `pages.components` | Page objects for each booking step (home, login, flights, seats, bags, extras, review & pay) and reusable components (header, booking selector) with a fluent API. |
+| `objects` | POJOs for test data (`PaymentDetails`). |
+| `utils` | `ConfigLoader` (singleton, picks `stg_config` or `prod_config` from `-Denv`), property loading, Jackson JSON deserialization, Faker data, REST Assured → Selenium cookie conversion, action helpers. |
+| `dataproviders` | Placeholder for TestNG data providers (currently empty). |
+| `listeners` | `TestListener` that logs test start, pass, fail and skip to the TestNG reporter. |
 
-## Installation
+## Running
 
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/Luca-De-Maio/java-selenium-framework.git
-2. Navigate to the project directory:
-    ```sh
-    cd selenium-java-framework
-3. Install dependencies:
-    ```sh
-    mvn clean install
-   
-## Project Configuration
-1. Driver Configuration:
-Ensure you have the appropriate WebDriver binaries (e.g., chromedriver, geckodriver) available in your system PATH or configure their paths in your tests.
+Requires Java 11+ and Maven 3.6+. Browser drivers are downloaded automatically by WebDriverManager.
 
-2. Test Configuration:
-Modify the testng.xml file to include your test classes and any additional configurations.
+```bash
+mvn test                                   # runs testng.xml, Chrome, STAGE config
+mvn test -Dbrowser=FIREFOX                 # CHROME | FIREFOX
+mvn test -Denv=PRODUCTION                  # STAGE | PRODUCTION
+```
 
-## Running Tests
-To run the tests, use the following command:
+The test logs in, so `src/test/resources/stg_config.properties` (or `prod_config.properties`) needs `baseUrl`,
+`username` and `password` for an account on the site under test.
 
-      mvn test
+On failure a screenshot is saved to `screenshots/<test name>.png`.
 
-## Reporter Configuration
-The project includes a TestNG listener for reporting. To enable the reporter, use the following command:
+## CI
 
-      mvn test -DsuiteXmlFile=testng.xml
+`.github/workflows/main.yml` builds with Maven on JDK 11 on every push and pull request, runs the TestNG suite and
+uploads `target/surefire-reports`.
+
+## Stack
+
+Selenium 4, TestNG 7, WebDriverManager, REST Assured, Jackson, JavaFaker, AShot, jsoup.
